@@ -6,18 +6,21 @@ The starter helps customers of a fictional reporting product export, share, and 
 
 ## Run and import
 
+In Keiki, create an agent with the **external** harness and copy its ID. Leave `KEIKI_SIGNING_SECRET` blank to verify Keiki’s Ed25519 signature. If you generate a signing secret in Keiki, put it in `.env` to use HMAC instead.
+
 ```sh
 git clone https://github.com/Mail-0/imessage-n8n-agent.git
 cd imessage-n8n-agent
 cp .env.example .env
 # In .env, set KEIKI_AGENT_ID to your Keiki agent's ID.
+# Set WEBHOOK_URL to the public HTTPS base URL of your reverse proxy.
 docker compose up --build -d
 ```
 
-1. In Keiki, create an agent with the **external** harness. Use its ID in `KEIKI_AGENT_ID`. Leave `KEIKI_SIGNING_SECRET` blank to verify Keiki’s Ed25519 signature. If you generate a signing secret in Keiki, put it in `.env` to use HMAC instead and recreate the service.
+1. On your public HTTPS reverse proxy, forward only `POST /webhook/keiki/turn` to the local n8n service. Keep the editor and all other routes private. If you change `WEBHOOK_URL` after starting n8n, run `docker compose up -d` to apply it.
 2. Open [localhost:5678](http://localhost:5678), set up the local owner account, make a new workflow, and choose **Import from File** in the workflow menu. Select `workflow.json`.
 3. Open **Chat model**, create or select an OpenAI credential, and set your API key. This credential stays in n8n. The default model is `gpt-4.1-mini`; set `OPENAI_MODEL` to choose another tool-capable model.
-4. Save and **Publish** the workflow. Expose only `POST /webhook/keiki/turn` on a public HTTPS reverse proxy to this instance; keep the editor and all other routes private. If you set `WEBHOOK_URL` in `.env`, use the public HTTPS base URL and recreate the service.
+4. Save and **Publish** the workflow.
 5. In Keiki, select [push mode](https://onkeiki.com/docs/external-harness#configure-an-agent) and paste the **Production URL** ending in `/webhook/keiki/turn`, not the test URL. [Attach an iMessage line](https://onkeiki.com/docs/channels#imessage-lines) and text “How do I schedule a report?”
 
 ## How a text becomes a reply
