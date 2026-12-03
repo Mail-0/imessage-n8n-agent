@@ -66,11 +66,17 @@ test('n8n imports and runs the workflow with HMAC and Ed25519 signed turns', { t
     cli('publish:workflow', '--id=' + workflow.id)
     dc('up', '-d', '--no-build')
     const url = `http://localhost:${localPort}`
-    for (let i = 0; ; i++) {
-      if (await fetch(url + '/healthz/readiness').then(r => r.ok).catch(() => false)) break
-      assert(i < 80, 'n8n did not become ready')
-      await delay(500)
+    async function waitForWebhook() {
+      for (let i = 0; ; i++) {
+        const response = await fetch(url + '/webhook/keiki/turn', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+        }).catch(() => null)
+        if (response?.status === 401) return
+        assert(i < 80, 'n8n webhook did not become ready: ' + (response?.status ?? 'unreachable'))
+        await delay(500)
+      }
     }
+    await waitForWebhook()
     async function dispatch(id, opts = {}) {
       const raw = JSON.stringify({
         type: 'keiki.turn', version: 1, turnId: id, agentId: opts.wrongAgent ? 'other-agent' : agentID,
@@ -132,11 +138,7 @@ test('n8n imports and runs the workflow with HMAC and Ed25519 signed turns', { t
 
     env.KEIKI_SIGNING_SECRET = ''
     dc('up', '-d', '--no-build', '--force-recreate')
-    for (let i = 0; ; i++) {
-      if (await fetch(url + '/healthz/readiness').then(r => r.ok).catch(() => false)) break
-      assert(i < 80, 'n8n did not come up in Ed25519 mode')
-      await delay(500)
-    }
+    await waitForWebhook()
     await status('swapped', 401, { ed: true, swapToken: true })
     await status('ed', 202, { ed: true })
     await completion('ed', 'completed')
