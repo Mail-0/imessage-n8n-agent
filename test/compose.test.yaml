@@ -1,0 +1,6 @@
+services:
+  n8n:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      KEIKI_TURN_KEYS_URL: ${KEIKI_TURN_KEYS_URL}
